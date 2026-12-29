@@ -72,19 +72,19 @@ fn get_stdout() -> io::Result<io::Stdout> {
 
 fn try_main() -> Result<(), failure::Error> {
     let opts = Opt::from_args();
+    let folder = match opts.folder {
+        Some(folder) => folder,
+        None => env::current_dir()?,
+    };
+    if !folder.as_path().is_dir() {
+        failure::bail!("Folder '{}' does not exist", folder.to_string_lossy())
+    }
 
     match get_stdout() {
         Ok(stdout) => {
             enable_raw_mode()?;
             let terminal_backend = CrosstermBackend::new(stdout);
             let terminal_events = TerminalEvents {};
-            let folder = match opts.folder {
-                Some(folder) => folder,
-                None => env::current_dir()?,
-            };
-            if !folder.as_path().is_dir() {
-                failure::bail!("Folder '{}' does not exist", folder.to_string_lossy())
-            }
             start(
                 terminal_backend,
                 Box::new(terminal_events),
