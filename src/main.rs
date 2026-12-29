@@ -70,21 +70,42 @@ fn get_stdout() -> io::Result<io::Stdout> {
     Ok(io::stdout())
 }
 
+fn validate_folder(folder: PathBuf) -> Result<PathBuf, failure::Error> {
+    if !folder.as_path().is_dir() {
+        failure::bail!("Folder '{}' does not exist", folder.to_string_lossy())
+    }
+    Ok(folder)
+}
+
+struct RawModeGuard;
+
+impl RawModeGuard {
+    fn enable() -> Result<Self, failure::Error> {
+        enable_raw_mode()?;
+        Ok(RawModeGuard)
+    }
+}
+
+impl Drop for RawModeGuard {
+    fn drop(&mut self) {
+        let _ = disable_raw_mode();
+    }
+}
+
 fn try_main() -> Result<(), failure::Error> {
     let opts = Opt::from_args();
 
     match get_stdout() {
         Ok(stdout) => {
-            enable_raw_mode()?;
-            let terminal_backend = CrosstermBackend::new(stdout);
-            let terminal_events = TerminalEvents {};
             let folder = match opts.folder {
                 Some(folder) => folder,
                 None => env::current_dir()?,
             };
-            if !folder.as_path().is_dir() {
-                failure::bail!("Folder '{}' does not exist", folder.to_string_lossy())
-            }
+            let folder = validate_folder(folder)?;
+
+            let _raw_mode = RawModeGuard::enable()?;
+            let terminal_backend = CrosstermBackend::new(stdout);
+            let terminal_events = TerminalEvents {};
             start(
                 terminal_backend,
                 Box::new(terminal_events),
@@ -95,7 +116,6 @@ fn try_main() -> Result<(), failure::Error> {
         }
         Err(_) => failure::bail!("Failed to get stdout: are you trying to pipe 'diskonaut'?"),
     }
-    disable_raw_mode()?;
     Ok(())
 }
 
