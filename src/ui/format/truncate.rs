@@ -37,9 +37,9 @@ pub fn truncate_middle(row: &str, max_length: u16) -> String {
 }
 
 pub fn truncate_end(row: &str, max_len: u16) -> String {
-    if row.chars().count() > max_len as usize {
-        let mut truncated = String::from(row);
-        truncated.truncate(max_len as usize - 3);
+    let max_len = max_len as usize;
+    if row.chars().count() > max_len {
+        let truncated: String = row.chars().take(max_len.saturating_sub(3)).collect();
         format!("{}...", truncated)
     } else {
         row.to_string()
@@ -56,5 +56,12 @@ mod tests {
             truncate_middle("굿걸 - 누가 방송국을 털었나 E06.mp4", 44),
             "굿걸 - 누가 방송국을[...]국을 털었나 E06.mp4",
         );
+    }
+
+    #[test]
+    fn truncate_end_multibyte() {
+        assert_eq!(truncate_end("这是测试文件", 5), "这是...");
+        assert_eq!(truncate_end("你好世界", 2), "...");
+        assert_eq!(truncate_end("abc", 5), "abc");
     }
 }
